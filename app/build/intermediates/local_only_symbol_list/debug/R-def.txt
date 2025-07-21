@@ -1,0 +1,29 @@
+R_DEF: Internal format may change without notice
+local
+color black
+color white
+drawable ic_launcher_background
+drawable ic_launcher_foreground
+id downloadButton
+id instructionsText
+id openFileButton
+id progressIndicator
+id statusText
+id titleText
+id urlInput
+id urlInputLayout
+layout activity_main
+mipmap ic_launcher
+mipmap ic_launcher_round
+string app_name
+string download_complete
+string download_error
+string downloading
+string file_saved_to
+string invalid_url
+string network_error
+style Base.Theme.StravaGPXExporter
+style Theme.StravaGPXExporter
+xml backup_rules
+xml data_extraction_rules
+xml file_paths

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <string name="app_name">Strava GPX Exporter</string>
+    <string name="download_complete">GPX file downloaded successfully!</string>
+    <string name="download_error">Error downloading file. Please check the URL and try again.</string>
+    <string name="downloading">Downloading GPX file…</string>
+    <string name="file_saved_to">File saved to: %s</string>
+    <string name="invalid_url">Please enter a valid Strava route URL</string>
+    <string name="network_error">Network error. Please check your internet connection.</string>
+    <style name="Base.Theme.StravaGPXExporter" parent="Theme.Material3.DayNight">
+        
+        
+    </style>
+    <style name="Theme.StravaGPXExporter" parent="Base.Theme.StravaGPXExporter"/>
+</resources>
