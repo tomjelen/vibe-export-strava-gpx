@@ -34,15 +34,16 @@ Create a simple Android application that allows users to download GPX files from
 - Storage permissions for saving GPX files
 - Consider using scoped storage for Android 10+
 
-## User Flow (Minimal)
+## User Flow (Updated with Authentication)
 1. User opens app
-2. User pastes Strava route URL into text field
-3. User taps "Download" button
-4. App downloads GPX file directly from Strava
-5. App either:
+2. If not authenticated: User taps "Connect to Strava" and completes OAuth flow
+3. User pastes Strava route URL into text field
+4. User taps "Download" button
+5. App downloads GPX file from Strava using authenticated API calls
+6. App either:
    - Automatically shows "Open With..." dialog, OR
    - Shows "File saved! Tap here to open" button that triggers the dialog
-6. User selects Komoot/headunit app from the dialog
+7. User selects Komoot/headunit app from the dialog
 
 ## Technical Implementation Notes
 
@@ -52,10 +53,12 @@ Create a simple Android application that allows users to download GPX files from
 - Keep dependencies minimal but include essential libraries like OkHttp for networking
 
 ### API Considerations
-- Strava requires OAuth authentication for most endpoints
-- Consider implementing a simple token storage mechanism
-- Handle expired tokens gracefully
-- Document the process for users to get their own API credentials
+- **REQUIRED**: Strava OAuth authentication is mandatory for all GPX downloads (including public routes)
+- Implement OAuth 2.0 flow with PKCE for mobile app security
+- Store access tokens securely using Android's EncryptedSharedPreferences
+- Handle token refresh automatically when tokens expire
+- Require users to register their own Strava API application and provide client credentials
+- Support both personal and private routes through authenticated requests
 
 ### GPX Format
 - Ensure generated GPX files are valid and compatible with popular apps

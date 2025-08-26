@@ -20,18 +20,27 @@ A simple Android app that downloads GPX files from Strava route URLs and opens t
 
 ### Building the App
 
-1. **Clone/Download the project**
+1. **Configure Strava API (Required)**
+   - Go to https://www.strava.com/settings/api and create a new app
+   - Set **Authorization Callback Domain** to: `com.example.stravagpxexporter`  
+   - Copy your **Client ID**
+   - Edit `app/build.gradle` and replace `YOUR_STRAVA_CLIENT_ID` with your Client ID:
+     ```gradle
+     buildConfigField "String", "STRAVA_CLIENT_ID", '"your_actual_client_id"'
+     ```
+
+2. **Clone/Download the project**
    ```bash
    cd /home/jelen/code/jelen/export-strava-gpx
    ```
 
-2. **Open in Android Studio**
+3. **Open in Android Studio**
    - Launch Android Studio
    - Select "Open an existing project"
    - Navigate to the project directory and select it
    - Wait for Gradle sync to complete
 
-3. **Build the project**
+4. **Build the project**
    - In Android Studio, go to Build → Make Project (Ctrl+F9)
    - Or use the terminal: `./gradlew build`
 
@@ -71,11 +80,12 @@ A simple Android app that downloads GPX files from Strava route URLs and opens t
 ## Usage
 
 1. **Open the app** on your Pixel 8
-2. **Copy a Strava route URL** (e.g., `https://www.strava.com/routes/123456789`)
-3. **Paste the URL** into the text field in the app
-4. **Tap "Download GPX"** - the app will download the GPX file
-5. **Tap "Open GPX File"** to launch the "Open with..." dialog
-6. **Select your preferred app** (Komoot, weather apps, etc.)
+2. **Tap "Connect to Strava"** and authorize the app
+3. **Copy a Strava route URL** (e.g., `https://www.strava.com/routes/123456789`)
+4. **Paste the URL** into the text field in the app
+5. **Tap "Download GPX"** - the app will download the GPX file
+6. **Tap "Open GPX File"** to launch the "Open with..." dialog
+7. **Select your preferred app** (Komoot, weather apps, etc.)
 
 ## Supported URL Formats
 
@@ -87,10 +97,15 @@ The app supports standard Strava route URLs:
 
 ### Common Issues
 
+**"Authentication cancelled or failed"**
+- Make sure you complete the Strava login process
+- Check your internet connection
+- Try disconnecting and reconnecting to Strava
+
 **"Invalid GPX file received"**
-- The Strava route might be private
-- Try with a public route URL
-- Some routes may require Strava authentication
+- The Strava route might be private and you don't have access
+- Ensure you're connected to Strava first
+- Try with a different route URL
 
 **"Network error"**
 - Check your internet connection
@@ -114,6 +129,12 @@ The app supports standard Strava route URLs:
 - Update Gradle plugin if needed
 
 ## Technical Details
+
+### Security & Authentication
+- **OAuth 2.0 with PKCE** for secure Strava authentication
+- **Android Keystore** for encrypted token storage
+- Minimal permissions (read-only access to your routes)
+- Tokens automatically expire and refresh
 
 ### Architecture
 - **MVVM pattern** with ViewModel and LiveData
