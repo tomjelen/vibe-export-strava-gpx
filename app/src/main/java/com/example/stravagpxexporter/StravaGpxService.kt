@@ -9,34 +9,101 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-class StravaGpxService {
+class StravaGpxService(private val context: Context) {
     
     private val client = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
     
-    suspend fun downloadGpxFile(context: Context, routeId: String): File = withContext(Dispatchers.IO) {
-        // Try the direct GPX export URL pattern that Strava uses
-        val gpxUrl = "https://www.strava.com/routes/$routeId/export_gpx"
-        
-        val request = Request.Builder()
-            .url(gpxUrl)
-            .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36")
-            .build()
-        
-        val response = client.newCall(request).execute()
-        
-        if (!response.isSuccessful) {
-            throw IOException("Failed to download GPX file: HTTP ${response.code}")
+    private val authService = StravaAuthService(context)
+    
+    suspend fun downloadGpxFile(routeId: String): File = withContext(Dispatchers.IO) {
+        // Check if we have a valid access token
+        if (!authService.isAuthenticated()) {
+            throw IOException("User not authenticated. Please connect to Strava first.")
         }
         
-        val responseBody = response.body ?: throw IOException("Empty response body")
+        var accessToken = authService.getAccessToken()
+        
+        // Try multiple GPX download approaches
+        // Approach 1: Strava API v3 route export endpoint
+        try {
+            return@withContext downloadFromApiEndpoint(routeId, accessToken!!)
+        } catch (e: IOException) {
+            // If unauthorized, try to refresh token
+            if (e.message?.contains("401") == true || e.message?.contains("unauthorized") == true) {
+                if (authService.refreshAccessToken()) {
+                    accessToken = authService.getAccessToken()
+                    try {
+                        return@withContext downloadFromApiEndpoint(routeId, accessToken!!)
+                    } catch (refreshException: IOException) {
+                        // Fall through to try web endpoint
+                    }
+                }
+            }
+        }
+        
+        // Approach 2: Direct web endpoint with authentication
+        try {
+            return@withContext downloadFromWebEndpoint(routeId, accessToken!!)
+        } catch (e: IOException) {
+            // If all approaches fail, throw this exception
+            throw IOException("Failed to download GPX file from all available endpoints. Last error: ${e.message}", e)
+        }
+    }
+    
+    private suspend fun downloadFromApiEndpoint(routeId: String, accessToken: String): File {
+        val apiUrl = "https://www.strava.com/api/v3/routes/$routeId/export_gpx"
+        
+        val request = Request.Builder()
+            .url(apiUrl)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .addHeader("Accept", "application/gpx+xml")
+            .build()
+        
+        return executeDownload(request, routeId, "API")
+    }
+    
+    private suspend fun downloadFromWebEndpoint(routeId: String, accessToken: String): File {
+        val webUrl = "https://www.strava.com/routes/$routeId/export_gpx"
+        
+        val request = Request.Builder()
+            .url(webUrl)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 12; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
+            .addHeader("Accept", "application/gpx+xml, */*")
+            .addHeader("Referer", "https://www.strava.com/routes/$routeId")
+            .build()
+        
+        return executeDownload(request, routeId, "Web")
+    }
+    
+    private suspend fun executeDownload(request: Request, routeId: String, source: String): File {
+        val response = client.newCall(request).execute()
+        
+        when (response.code) {
+            401 -> throw IOException("Unauthorized: Access token may be expired or invalid")
+            403 -> throw IOException("Forbidden: You may not have permission to access this route")
+            404 -> throw IOException("Route not found: Route ID $routeId does not exist or is not accessible")
+            429 -> throw IOException("Rate limit exceeded: Please wait before trying again")
+            in 500..599 -> throw IOException("Strava server error: Please try again later")
+        }
+        
+        if (!response.isSuccessful) {
+            throw IOException("$source endpoint failed: HTTP ${response.code}")
+        }
+        
+        val responseBody = response.body ?: throw IOException("Empty response body from $source endpoint")
         val content = responseBody.string()
         
         // Check if we got a valid GPX file or an error page
+        if (content.contains("<html") || content.contains("login") || content.contains("sign in")) {
+            throw IOException("$source endpoint returned HTML instead of GPX. Authentication may have failed.")
+        }
+        
         if (!content.contains("<?xml") || !content.contains("<gpx")) {
-            throw IOException("Invalid GPX file received. The route might be private or require authentication.")
+            throw IOException("Invalid GPX file from $source endpoint. Got: ${content.take(100)}...")
         }
         
         // Save file to app's private external files directory
@@ -50,6 +117,10 @@ class StravaGpxService {
         
         file.writeText(content)
         
-        return@withContext file
+        return file
+    }
+    
+    fun isAuthenticated(): Boolean {
+        return authService.isAuthenticated()
     }
 }

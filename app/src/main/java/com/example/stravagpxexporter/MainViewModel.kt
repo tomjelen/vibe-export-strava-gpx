@@ -13,12 +13,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
     val uiState: StateFlow<UiState> = _uiState
     
-    private val stravaService = StravaGpxService()
+    private val _authState = MutableStateFlow(false)
+    val authState: StateFlow<Boolean> = _authState
+    
+    private val stravaService = StravaGpxService(getApplication())
+    private val authService = StravaAuthService(getApplication())
     var currentGpxFile: File? = null
         private set
     
+    init {
+        checkAuthenticationStatus()
+    }
+    
     fun downloadGpx(url: String) {
         viewModelScope.launch {
+            if (!stravaService.isAuthenticated()) {
+                _uiState.value = UiState.Error("Please connect to Strava first")
+                return@launch
+            }
+            
             _uiState.value = UiState.Loading
             
             try {
@@ -28,7 +41,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
                 
-                val file = stravaService.downloadGpxFile(getApplication(), routeId)
+                val file = stravaService.downloadGpxFile(routeId)
                 currentGpxFile = file
                 _uiState.value = UiState.Success
                 
@@ -36,6 +49,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.value = UiState.Error("Error: ${e.message}")
             }
         }
+    }
+    
+    fun getAuthorizationUrl(): String {
+        return authService.getAuthorizationUrl()
+    }
+    
+    fun handleAuthorizationCode(code: String) {
+        viewModelScope.launch {
+            val success = authService.exchangeCodeForToken(code)
+            if (success) {
+                _authState.value = true
+                _uiState.value = UiState.Idle
+            } else {
+                _uiState.value = UiState.Error("Authentication failed. Please try again.")
+            }
+        }
+    }
+    
+    fun logout() {
+        authService.logout()
+        _authState.value = false
+        currentGpxFile = null
+        _uiState.value = UiState.Idle
+    }
+    
+    private fun checkAuthenticationStatus() {
+        _authState.value = stravaService.isAuthenticated()
     }
     
     private fun extractRouteId(url: String): String? {

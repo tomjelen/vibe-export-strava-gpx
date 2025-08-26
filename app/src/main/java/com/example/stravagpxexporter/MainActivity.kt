@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.example.stravagpxexporter.databinding.ActivityMainBinding
@@ -24,15 +25,50 @@ class MainActivity : AppCompatActivity() {
         
         setupUI()
         observeViewModel()
+        
+        // Handle OAuth redirect if this activity was started by one
+        handleIntent(intent)
+    }
+    
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+    
+    private fun handleIntent(intent: Intent) {
+        if (intent.action == Intent.ACTION_VIEW) {
+            val uri = intent.data
+            if (uri != null) {
+                // Handle custom scheme redirect
+                val isValidRedirect = uri.scheme == "stravaexporter" && uri.host == "stravaexporter"
+                
+                if (isValidRedirect) {
+                    val code = uri.getQueryParameter("code")
+                    val error = uri.getQueryParameter("error")
+                    
+                    if (error != null) {
+                        binding.statusText.text = "Authentication cancelled or failed"
+                        binding.statusText.visibility = View.VISIBLE
+                    } else if (code != null) {
+                        viewModel.handleAuthorizationCode(code)
+                    }
+                }
+            }
+        }
     }
     
     private fun setupUI() {
+        binding.connectButton.setOnClickListener {
+            startStravaAuthentication()
+        }
+        
+        
         binding.downloadButton.setOnClickListener {
             val url = binding.urlInput.text.toString().trim()
             if (url.isNotEmpty()) {
                 viewModel.downloadGpx(url)
             } else {
-                binding.statusText.text = getString(R.string.invalid_url)
+                binding.statusText.text = "Please enter a valid Strava route URL"
                 binding.statusText.visibility = View.VISIBLE
             }
         }
@@ -44,11 +80,45 @@ class MainActivity : AppCompatActivity() {
         }
     }
     
+    private fun startStravaAuthentication() {
+        val authUrl = viewModel.getAuthorizationUrl()
+        
+        if (BuildConfig.STRAVA_CLIENT_ID == "YOUR_STRAVA_CLIENT_ID") {
+            binding.statusText.text = "This app hasn't been configured with Strava API credentials yet. Please contact the developer."
+            binding.statusText.visibility = View.VISIBLE
+            return
+        }
+        
+        val customTabsIntent = CustomTabsIntent.Builder().build()
+        customTabsIntent.launchUrl(this, Uri.parse(authUrl))
+    }
+    
     private fun observeViewModel() {
         lifecycleScope.launch {
             viewModel.uiState.collect { state ->
                 updateUI(state)
             }
+        }
+        
+        lifecycleScope.launch {
+            viewModel.authState.collect { isAuthenticated ->
+                updateAuthUI(isAuthenticated)
+            }
+        }
+    }
+    
+    private fun updateAuthUI(isAuthenticated: Boolean) {
+        if (isAuthenticated) {
+            binding.connectButton.visibility = View.GONE
+            binding.authStatusText.visibility = View.VISIBLE
+            binding.authStatusText.text = "✓ Connected to Strava"
+            binding.urlInputLayout.visibility = View.VISIBLE
+            binding.downloadButton.visibility = View.VISIBLE
+        } else {
+            binding.connectButton.visibility = View.VISIBLE
+            binding.authStatusText.visibility = View.GONE
+            binding.urlInputLayout.visibility = View.GONE
+            binding.downloadButton.visibility = View.GONE
         }
     }
     
