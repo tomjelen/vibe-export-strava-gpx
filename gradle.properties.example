@@ -1,4 +1,10 @@
-# Strava API Credentials (REQUIRED)
-# Get these from: https://www.strava.com/settings/api
-STRAVA_CLIENT_ID=your_client_id_here
-STRAVA_CLIENT_SECRET=your_client_secret_here
+# This file shows the committed gradle.properties structure
+# Secrets are now stored in local.properties (see local.properties.example)
+
+# Project-wide Gradle configuration settings
+android.useAndroidX=true
+android.enableJetifier=true
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+org.gradle.parallel=true
+org.gradle.caching=true
+android.enableR8.fullMode=true
