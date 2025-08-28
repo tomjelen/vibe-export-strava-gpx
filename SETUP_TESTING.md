@@ -58,7 +58,7 @@ cd ~/Android/Sdk/cmdline-tools/bin
 
 ### Build and Test
 ```bash
-cd /home/jelen/code/jelen/export-strava-gpx
+cd /home/jelen/code/jelen/vibe-export-strava-gpx
 
 # Build the app
 ./gradlew assembleDebug

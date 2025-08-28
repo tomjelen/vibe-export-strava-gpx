@@ -2,6 +2,10 @@
 
 A simple Android app that downloads GPX files from Strava route URLs and opens them with external apps like Komoot, weather forecasting apps, or other GPS applications.
 
+**WARNING!**
+
+This app is 100% vibe-coded via claude-code. I have no idea about Android development or the Java eco-system in general. This has just been done via prompting and no actual code reviewing. Could be cancer to your device. Install at own risk :)
+
 ## Features
 
 - Simple, clean interface with Material Design 3
@@ -22,7 +26,7 @@ A simple Android app that downloads GPX files from Strava route URLs and opens t
 
 1. **Configure Strava API (Required)**
    - Go to https://www.strava.com/settings/api and create a new app
-   - Set **Authorization Callback Domain** to: `com.example.stravagpxexporter`  
+   - Set **Authorization Callback Domain** to: `com.example.stravagpxexporter`
    - Copy your **Client ID**
    - Edit `app/build.gradle` and replace `YOUR_STRAVA_CLIENT_ID` with your Client ID:
      ```gradle
@@ -31,7 +35,7 @@ A simple Android app that downloads GPX files from Strava route URLs and opens t
 
 2. **Clone/Download the project**
    ```bash
-   cd /home/jelen/code/jelen/export-strava-gpx
+   cd /home/jelen/code/jelen/vibe-export-strava-gpx
    ```
 
 3. **Open in Android Studio**
@@ -173,7 +177,7 @@ app/src/main/
 ### Key Components
 
 **MainActivity.kt** - Handles UI interactions and lifecycle
-**MainViewModel.kt** - Manages app state and business logic  
+**MainViewModel.kt** - Manages app state and business logic
 **StravaGpxService.kt** - Downloads GPX files from Strava URLs
 **UiState.kt** - Defines different UI states (loading, success, error)
 
