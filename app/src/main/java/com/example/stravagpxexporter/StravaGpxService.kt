@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -120,6 +121,82 @@ class StravaGpxService(private val context: Context) {
         return file
     }
     
+    suspend fun getRouteFromGroupEvent(clubId: String, eventId: String): String? = withContext(Dispatchers.IO) {
+        if (!authService.isAuthenticated()) {
+            return@withContext null
+        }
+
+        var accessToken = authService.getAccessToken()
+
+        try {
+            return@withContext getRouteFromEventWithToken(clubId, eventId, accessToken!!)
+        } catch (e: IOException) {
+            // If unauthorized, try to refresh token
+            if (e.message?.contains("401") == true || e.message?.contains("unauthorized") == true) {
+                if (authService.refreshAccessToken()) {
+                    accessToken = authService.getAccessToken()
+                    try {
+                        return@withContext getRouteFromEventWithToken(clubId, eventId, accessToken!!)
+                    } catch (refreshException: IOException) {
+                        return@withContext null
+                    }
+                }
+            }
+            return@withContext null
+        }
+    }
+
+    private suspend fun getRouteFromEventWithToken(clubId: String, eventId: String, accessToken: String): String? {
+        // Get group events from club
+        val apiUrl = "https://www.strava.com/api/v3/clubs/$clubId/group_events"
+
+        val request = Request.Builder()
+            .url(apiUrl)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .addHeader("Accept", "application/json")
+            .build()
+
+        val response = client.newCall(request).execute()
+
+        when (response.code) {
+            401 -> throw IOException("Unauthorized: Access token may be expired or invalid")
+            403 -> throw IOException("Forbidden: You may not have permission to access this club")
+            404 -> throw IOException("Club not found: Club ID $clubId does not exist or is not accessible")
+            429 -> throw IOException("Rate limit exceeded: Please wait before trying again")
+            in 500..599 -> throw IOException("Strava server error: Please try again later")
+        }
+
+        if (!response.isSuccessful) {
+            throw IOException("Group events API failed: HTTP ${response.code}")
+        }
+
+        val responseBody = response.body ?: throw IOException("Empty response from group events API")
+        val jsonString = responseBody.string()
+
+        try {
+            val jsonArray = org.json.JSONArray(jsonString)
+
+            // Find the specific event
+            for (i in 0 until jsonArray.length()) {
+                val event = jsonArray.getJSONObject(i)
+                if (event.getString("id") == eventId) {
+                    // Check if event has a route
+                    if (event.has("route") && !event.isNull("route")) {
+                        val route = event.getJSONObject("route")
+                        return route.getString("id")
+                    } else {
+                        throw IOException("Group event does not have an associated route")
+                    }
+                }
+            }
+
+            throw IOException("Group event $eventId not found in club $clubId")
+
+        } catch (e: org.json.JSONException) {
+            throw IOException("Invalid JSON response from group events API: ${e.message}")
+        }
+    }
+
     fun isAuthenticated(): Boolean {
         return authService.isAuthenticated()
     }

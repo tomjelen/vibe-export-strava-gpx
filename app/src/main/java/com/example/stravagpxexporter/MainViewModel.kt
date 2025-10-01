@@ -41,7 +41,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val routeId = extractRouteId(url)
                 if (routeId == null) {
-                    _uiState.value = UiState.Error("Invalid Strava URL. Please enter a valid route URL.")
+                    _uiState.value = UiState.Error("Invalid Strava URL. Please enter a valid route or event URL.")
                     return@launch
                 }
                 
@@ -90,11 +90,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 url
             }
 
-            val regex = Regex("strava\\.com/routes/([0-9]+)")
-            regex.find(finalUrl)?.groupValues?.get(1)
+            // Check for direct route URL
+            val routeRegex = Regex("strava\\.com/routes/([0-9]+)")
+            routeRegex.find(finalUrl)?.groupValues?.get(1)?.let { return it }
+
+            // Check for group event URL and extract route from event
+            val eventRegex = Regex("strava\\.com/clubs/([0-9]+)/group_events/([0-9]+)")
+            val eventMatch = eventRegex.find(finalUrl)
+            if (eventMatch != null) {
+                val clubId = eventMatch.groupValues[1]
+                val eventId = eventMatch.groupValues[2]
+                return extractRouteFromEvent(clubId, eventId)
+            }
+
+            null
         } catch (e: Exception) {
             null
         }
+    }
+
+    private suspend fun extractRouteFromEvent(clubId: String, eventId: String): String? {
+        return stravaService.getRouteFromGroupEvent(clubId, eventId)
     }
 
     private suspend fun resolveRedirectUrl(url: String): String? = withContext(Dispatchers.IO) {
