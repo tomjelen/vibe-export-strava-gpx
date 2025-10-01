@@ -12,7 +12,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:hint="Strava Route URL"
+        android:hint="Strava Route URL (web or mobile link)"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/testAuthButton">
@@ -89,7 +89,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Connect to Strava and download GPX files from route URLs"
+        android:text="Connect to Strava and download GPX files from route URLs or mobile app shared links"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textAlignment="center"
         android:alpha="0.7"

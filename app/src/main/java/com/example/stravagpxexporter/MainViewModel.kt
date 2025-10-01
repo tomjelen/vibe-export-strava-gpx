@@ -6,7 +6,11 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     
@@ -78,10 +82,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _authState.value = stravaService.isAuthenticated()
     }
     
-    private fun extractRouteId(url: String): String? {
+    private suspend fun extractRouteId(url: String): String? {
         return try {
+            val finalUrl = if (url.contains("strava.app.link")) {
+                resolveRedirectUrl(url) ?: return null
+            } else {
+                url
+            }
+
             val regex = Regex("strava\\.com/routes/([0-9]+)")
-            regex.find(url)?.groupValues?.get(1)
+            regex.find(finalUrl)?.groupValues?.get(1)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private suspend fun resolveRedirectUrl(url: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = false
+            connection.requestMethod = "HEAD"
+            connection.connect()
+
+            val responseCode = connection.responseCode
+            if (responseCode in 300..399) {
+                val locationHeader = connection.getHeaderField("Location")
+                connection.disconnect()
+                locationHeader
+            } else {
+                connection.disconnect()
+                url
+            }
         } catch (e: Exception) {
             null
         }

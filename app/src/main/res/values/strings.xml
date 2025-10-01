@@ -3,7 +3,7 @@
     <string name="downloading">Downloading GPX file…</string>
     <string name="download_complete">GPX file downloaded successfully!</string>
     <string name="download_error">Error downloading file. Please check the URL and try again.</string>
-    <string name="invalid_url">Please enter a valid Strava route URL</string>
+    <string name="invalid_url">Please enter a valid Strava route URL (web or mobile app link)</string>
     <string name="network_error">Network error. Please check your internet connection.</string>
     <string name="file_saved_to">File saved to: %s</string>
 </resources>

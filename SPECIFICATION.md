@@ -19,7 +19,7 @@ Create a simple Android application that allows users to download GPX files from
 
 ### Key Features to Implement (Minimal Solution)
 1. **Simple UI**: Text input field for Strava URL + download button
-2. **URL Parsing**: Extract Strava route IDs from Strava URLs
+2. **URL Parsing**: Extract Strava route IDs from Strava URLs, including mobile app shared links (strava.app.link)
 3. **Direct GPX Download**: Download GPX file directly from Strava (no conversion needed)
 4. **File Handling**: Save file and immediately trigger "Open With..." dialog, OR save file and display clickable link/button to trigger the dialog
 5. **Basic Error Handling**: Show simple error messages for common failures
